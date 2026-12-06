@@ -4,6 +4,7 @@ package edu.sfsu.csc413.chess.engine;
 import edu.sfsu.csc413.chess.factory.BoardFactory;
 import edu.sfsu.csc413.chess.model.Board;
 import edu.sfsu.csc413.chess.model.Color;
+import edu.sfsu.csc413.chess.model.Position;
 
 public final class Fen {
 
@@ -32,11 +33,27 @@ public final class Fen {
                     "Invalid side to move: " + fields[1]);
         };
 
-        // Baseline implementation:
-        // Castling rights and en passant state
-        // will be implemented in subsequent steps.
+        CastlingRights rights =
+                CastlingRights.fromFen(fields[2]);
 
-        return new Game(board, sideToMove);
+        Position enPassantTarget = null;
+
+        if (!fields[3].equals("-")) {
+
+            enPassantTarget = Position.parse(fields[3]);
+
+            int expectedRank =
+                    sideToMove == Color.WHITE ? 5 : 2;
+
+            if (enPassantTarget.rank() != expectedRank) {
+                throw new IllegalArgumentException(
+                        "Invalid en passant target: " + fields[3]);
+            }
+        }
+
+        GameState state =
+                new GameState(rights, enPassantTarget);
+
+        return new Game(board, sideToMove, state);
     }
 }
-

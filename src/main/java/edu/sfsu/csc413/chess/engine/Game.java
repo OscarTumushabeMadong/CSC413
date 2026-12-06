@@ -31,19 +31,26 @@ public class Game {
 
     private Color sideToMove;
 
+    private GameState state;
+
     /**
      * Starts a game from the standard opening position.
      */
+
     public Game() {
-        this(BoardFactory.standard(), Color.WHITE);
+        this(BoardFactory.standard(),
+                Color.WHITE,
+                GameState.initial());
     }
 
-    /**
-     * Starts a game from a given position — used by tests and FEN loading.
-     */
     public Game(Board board, Color sideToMove) {
+        this(board, sideToMove, GameState.empty());
+    }
+
+    public Game(Board board, Color sideToMove, GameState state) {
         this.board = board;
         this.sideToMove = sideToMove;
+        this.state = java.util.Objects.requireNonNull(state);
     }
 
     public Board board() {
@@ -53,6 +60,20 @@ public class Game {
     public Color sideToMove() {
         return sideToMove;
     }
+
+
+    public GameState state() {
+        return state;
+    }
+
+    public CastlingRights castlingRights() {
+        return state.castlingRights();
+    }
+
+    public Position enPassantTarget() {
+        return state.enPassantTarget();
+    }
+
 
     /**
      * The moves played so far, oldest first.
