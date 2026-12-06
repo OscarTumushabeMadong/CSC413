@@ -41,11 +41,23 @@ public final class MoveGenerator {
      * @param color the side whose legal moves are requested
      * @return a list of legal moves
      */
+
     public static List<Move> legalMoves(Board board, Color color) {
+        return legalMoves(board, color, GameState.empty());
+    }
+
+    public static List<Move> legalMoves(
+            Board board, Color color, GameState state) {
+
+        List<Move> candidates = new ArrayList<>(
+                pseudoLegalMoves(board, color));
+
+        candidates.addAll(
+                castlingMoves(board, color, state.castlingRights()));
 
         List<Move> legal = new ArrayList<>();
 
-        for (Move move : pseudoLegalMoves(board, color)) {
+        for (Move move : candidates) {
 
             board.apply(move);
 
@@ -65,6 +77,101 @@ public final class MoveGenerator {
         return legal;
     }
 
+
+    private static List<Move> castlingMoves(
+            Board board,
+            Color color,
+            CastlingRights rights) {
+
+        List<Move> moves = new ArrayList<>();
+
+        int rank = color == Color.WHITE ? 0 : 7;
+
+        Position kingFrom = new Position(4, rank);
+
+        Piece king = board.pieceAt(kingFrom);
+
+        if (king == null
+                || king.type() != PieceType.KING
+                || king.color() != color) {
+
+            return moves;
+        }
+
+        if (isInCheck(board, color)) {
+            return moves;
+        }
+
+        if (rights.canCastleKingside(color)
+                && canCastle(board, color, rank, true)) {
+
+            moves.add(Move.castle(
+                    kingFrom,
+                    new Position(6, rank),
+                    king));
+        }
+
+        if (rights.canCastleQueenside(color)
+                && canCastle(board, color, rank, false)) {
+
+            moves.add(Move.castle(
+                    kingFrom,
+                    new Position(2, rank),
+                    king));
+        }
+
+        return moves;
+    }
+
+
+    private static boolean canCastle(
+            Board board,
+            Color color,
+            int rank,
+            boolean kingside) {
+
+        Position rookSquare =
+                new Position(kingside ? 7 : 0, rank);
+
+        Piece rook = board.pieceAt(rookSquare);
+
+        if (rook == null
+                || rook.type() != PieceType.ROOK
+                || rook.color() != color) {
+
+            return false;
+        }
+
+        int[] emptyFiles = kingside
+                ? new int[]{5, 6}
+                : new int[]{1, 2, 3};
+
+        for (int file : emptyFiles) {
+
+            if (!board.isEmpty(new Position(file, rank))) {
+                return false;
+            }
+        }
+
+        Position kingFrom = new Position(4, rank);
+
+        Position transit =
+                new Position(kingside ? 5 : 3, rank);
+
+        Piece king = board.pieceAt(kingFrom);
+
+        Move transitMove =
+                Move.quiet(kingFrom, transit, king);
+
+        board.apply(transitMove);
+
+        try {
+            return !isAttacked(
+                    board, transit, color.opposite());
+        } finally {
+            board.undo(transitMove);
+        }
+    }
 
     /**
      * Every geometrically possible move for {@code color}, king safety aside.
@@ -142,18 +249,32 @@ public final class MoveGenerator {
      * @param sideToMove the player whose turn it is
      * @return the current game status
      */
-    public static GameStatus status(Board board, Color sideToMove) {
+
+
+    public static GameStatus status(
+            Board board, Color sideToMove) {
+
+        return status(board, sideToMove, GameState.empty());
+    }
+
+    public static GameStatus status(
+            Board board,
+            Color sideToMove,
+            GameState state) {
 
         boolean inCheck = isInCheck(board, sideToMove);
 
-        boolean hasLegalMoves = !legalMoves(board, sideToMove).isEmpty();
+        boolean hasLegalMoves =
+                !legalMoves(board, sideToMove, state).isEmpty();
 
         if (hasLegalMoves) {
-            return inCheck ? GameStatus.CHECK : GameStatus.IN_PROGRESS;
+            return inCheck
+                    ? GameStatus.CHECK
+                    : GameStatus.IN_PROGRESS;
         }
 
-        return inCheck ? GameStatus.CHECKMATE : GameStatus.STALEMATE;
+        return inCheck
+                ? GameStatus.CHECKMATE
+                : GameStatus.STALEMATE;
     }
-
-
 }

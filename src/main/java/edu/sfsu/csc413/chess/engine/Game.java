@@ -10,6 +10,8 @@ import edu.sfsu.csc413.chess.model.Move;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import edu.sfsu.csc413.chess.model.Piece;
+import edu.sfsu.csc413.chess.model.PieceType;
 
 /**
  * One game of chess: the board, whose turn it is, and the moves played so far.
@@ -32,6 +34,8 @@ public class Game {
     private Color sideToMove;
 
     private GameState state;
+
+    private final List<GameState> stateHistory = new ArrayList<>();
 
     /**
      * Starts a game from the standard opening position.
@@ -94,7 +98,7 @@ public class Game {
      * or its callers.
      */
     public List<Move> legalMoves() {
-        return MoveGenerator.legalMoves(board, sideToMove);
+        return MoveGenerator.legalMoves(board, sideToMove, state);
     }
 
     /**
@@ -123,15 +127,96 @@ public class Game {
      *         a programming error, since callers should choose from
      *         {@link #legalMoves()}
      */
+
+
     public void play(Move move) {
+
         if (!legalMoves().contains(move)) {
-            throw new IllegalArgumentException("Illegal move: " + move);
+            throw new IllegalArgumentException(
+                    "Illegal move: " + move);
         }
 
+        GameState previousState = state;
+
+        GameState nextState = stateAfterMove(move);
+
         board.apply(move);
+
+        stateHistory.add(previousState);
         history.add(move);
+
+        state = nextState;
+
         sideToMove = sideToMove.opposite();
     }
+
+
+    private GameState stateAfterMove(Move move) {
+
+        CastlingRights rights = state.castlingRights();
+
+        Piece moved = move.moved();
+        Color color = moved.color();
+
+        if (moved.type() == PieceType.KING) {
+            rights = rights.revokeBoth(color);
+        }
+
+        if (moved.type() == PieceType.ROOK) {
+            rights = revokeRookRight(
+                    rights, color, move.from());
+        }
+
+        Piece captured = move.captured();
+
+        if (captured != null
+                && captured.type() == PieceType.ROOK) {
+
+            rights = revokeRookRight(
+                    rights, captured.color(), move.to());
+        }
+
+        Position enPassantTarget = null;
+
+        if (moved.type() == PieceType.PAWN
+                && move.from().file() == move.to().file()
+                && Math.abs(move.to().rank()
+                - move.from().rank()) == 2) {
+
+            int targetRank =
+                    (move.from().rank() + move.to().rank()) / 2;
+
+            enPassantTarget = new Position(
+                    move.from().file(), targetRank);
+        }
+
+        return new GameState(rights, enPassantTarget);
+    }
+
+
+    private CastlingRights revokeRookRight(
+            CastlingRights rights,
+            Color color,
+            Position square) {
+
+        int homeRank = color == Color.WHITE ? 0 : 7;
+
+        if (square.rank() != homeRank) {
+            return rights;
+        }
+
+        if (square.file() == 0) {
+            return rights.revokeQueenside(color);
+        }
+
+        if (square.file() == 7) {
+            return rights.revokeKingside(color);
+        }
+
+        return rights;
+    }
+
+
 
     /**
      * Takes back the most recent move, returning it if there was one.
@@ -139,17 +224,26 @@ public class Game {
      * <p>Undo costs us almost nothing because {@link Move} already records what
      * was captured. In Week 10 this becomes the Command pattern proper.
      */
+
+
     public Optional<Move> undoLastMove() {
+
         if (history.isEmpty()) {
             return Optional.empty();
         }
 
         Move last = history.remove(history.size() - 1);
+
         board.undo(last);
+
+        state = stateHistory.remove(
+                stateHistory.size() - 1);
+
         sideToMove = sideToMove.opposite();
 
         return Optional.of(last);
     }
+
 
 
 
@@ -158,8 +252,9 @@ public class Game {
      *
      * @return the current game status
      */
+
     public GameStatus status() {
-        return MoveGenerator.status(board, sideToMove);
+        return MoveGenerator.status(board, sideToMove, state);
     }
 
     /**

@@ -41,6 +41,7 @@ public class Board {
     }
 
     @Override
+
     public String toString() {
         StringBuilder fen = new StringBuilder();
 
@@ -73,7 +74,22 @@ public class Board {
 
         return fen.toString();
     }
+
+
     public void apply(Move move) {
+
+        if (move.isCastling()) {
+            Piece rook = pieceAt(move.castleRookFrom());
+
+            place(move.from(), null);
+            place(move.to(), move.moved());
+
+            place(move.castleRookFrom(), null);
+            place(move.castleRookTo(), rook);
+
+            return;
+        }
+
         place(move.from(), null);
 
         if (move.isPromotion()) {
@@ -91,10 +107,33 @@ public class Board {
             place(move.to(), move.moved());
         }
     }
+
+
+    /**
+     * Reverses a previously applied move, restoring the
+     * original piece positions.
+     *
+     * @param move the move to reverse
+     */
     public void undo(Move move) {
+
+        if (move.isCastling()) {
+            Piece rook = pieceAt(move.castleRookTo());
+
+            place(move.from(), move.moved());
+            place(move.to(), null);
+
+            place(move.castleRookFrom(), rook);
+            place(move.castleRookTo(), null);
+
+            return;
+        }
+
         place(move.from(), move.moved());
         place(move.to(), move.captured());
     }
+
+
 
 
     /**

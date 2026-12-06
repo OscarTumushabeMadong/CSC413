@@ -43,6 +43,37 @@ public record Move(Position from, Position to, Piece moved, Piece captured, Piec
         return new Move(from, to, moved, captured, promotesTo);
     }
 
+
+    public static Move castle(Position from, Position to, Piece king) {
+        return new Move(from, to, king, null, null);
+    }
+
+    public boolean isCastling() {
+        return moved.type() == PieceType.KING
+                && from.rank() == to.rank()
+                && Math.abs(to.file() - from.file()) == 2;
+    }
+
+    public Position castleRookFrom() {
+        if (!isCastling()) {
+            throw new IllegalStateException("Not a castling move");
+        }
+
+        int file = to.file() > from.file() ? 7 : 0;
+
+        return new Position(file, from.rank());
+    }
+
+    public Position castleRookTo() {
+        if (!isCastling()) {
+            throw new IllegalStateException("Not a castling move");
+        }
+
+        int file = to.file() > from.file() ? 5 : 3;
+
+        return new Position(file, from.rank());
+    }
+
     public boolean isCapture() {
         return captured != null;
     }
