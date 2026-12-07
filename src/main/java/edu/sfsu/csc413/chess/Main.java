@@ -9,6 +9,8 @@ import edu.sfsu.csc413.chess.view.GameController;
 import edu.sfsu.csc413.chess.view.SwingView;
 import edu.sfsu.csc413.chess.view.RotatingConsoleView;
 
+import java.util.Locale;
+
 /**
  * Entry point for the interactive chess game.
  */
@@ -18,22 +20,20 @@ public class Main {
 
         Game game = new Game();
 
+        String mode = args.length > 0
+                ? args[0].toLowerCase(Locale.ROOT)
+                : "console";
 
-        BoardView view;
+        BoardView view = switch (mode) {
+            case "swing" -> new SwingView();
+            case "rotate" -> new RotatingConsoleView();
+            case "emoji" -> new EmojiView();
+            default -> new ConsoleView();
+        };
 
-        if (args.length > 0
-                && args[0].equalsIgnoreCase("rotate")) {
+        GameController controller =
+                new GameController(game, view);
 
-            view = new RotatingConsoleView();
-
-        } else {
-
-            // Keep your existing default view construction here.
-            view = new ConsoleView();
-        }
-
-        GameController controller = new GameController(game, view);
         controller.start();
-
     }
 }
