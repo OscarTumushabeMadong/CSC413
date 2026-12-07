@@ -78,6 +78,18 @@ public class Board {
 
     public void apply(Move move) {
 
+
+        if (move.isEnPassant()) {
+
+            place(move.from(), null);
+
+            place(move.enPassantCapturedSquare(), null);
+
+            place(move.to(), move.moved());
+
+            return;
+        }
+
         if (move.isCastling()) {
             Piece rook = pieceAt(move.castleRookFrom());
 
@@ -117,6 +129,19 @@ public class Board {
      */
     public void undo(Move move) {
 
+
+        if (move.isEnPassant()) {
+
+            place(move.from(), move.moved());
+
+            place(move.to(), null);
+
+            place(move.enPassantCapturedSquare(),
+                    move.captured());
+
+            return;
+        }
+
         if (move.isCastling()) {
             Piece rook = pieceAt(move.castleRookTo());
 
@@ -132,7 +157,6 @@ public class Board {
         place(move.from(), move.moved());
         place(move.to(), move.captured());
     }
-
 
 
 

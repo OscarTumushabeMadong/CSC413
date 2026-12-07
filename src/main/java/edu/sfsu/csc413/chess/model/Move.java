@@ -20,7 +20,25 @@ package edu.sfsu.csc413.chess.model;
  * @param captured    the piece removed by this move, or null for a quiet move
  * @param promotesTo  the type a pawn became, or null if this is not a promotion
  */
-public record Move(Position from, Position to, Piece moved, Piece captured, PieceType promotesTo) {
+
+public record Move(
+        Position from,
+        Position to,
+        Piece moved,
+        Piece captured,
+        PieceType promotesTo,
+        boolean enPassant) {
+
+
+    public Move(
+            Position from,
+            Position to,
+            Piece moved,
+            Piece captured,
+            PieceType promotesTo) {
+
+        this(from, to, moved, captured, promotesTo, false);
+    }
 
     /**
      * A move to an empty square.
@@ -73,6 +91,39 @@ public record Move(Position from, Position to, Piece moved, Piece captured, Piec
 
         return new Position(file, from.rank());
     }
+
+
+    public static Move enPassant(
+            Position from,
+            Position to,
+            Piece pawn,
+            Piece capturedPawn) {
+
+        return new Move(
+                from,
+                to,
+                pawn,
+                capturedPawn,
+                null,
+                true);
+    }
+
+    public boolean isEnPassant() {
+        return enPassant;
+    }
+
+    public Position enPassantCapturedSquare() {
+
+        if (!isEnPassant()) {
+            throw new IllegalStateException(
+                    "Not an en passant move");
+        }
+
+        return new Position(
+                to.file(),
+                from.rank());
+    }
+
 
     public boolean isCapture() {
         return captured != null;

@@ -55,6 +55,13 @@ public final class MoveGenerator {
         candidates.addAll(
                 castlingMoves(board, color, state.castlingRights()));
 
+        candidates.addAll(
+                enPassantMoves(
+                        board,
+                        color,
+                        state.enPassantTarget()));
+
+
         List<Move> legal = new ArrayList<>();
 
         for (Move move : candidates) {
@@ -77,6 +84,75 @@ public final class MoveGenerator {
         return legal;
     }
 
+
+    private static List<Move> enPassantMoves(
+            Board board,
+            Color color,
+            Position target) {
+
+        List<Move> moves = new ArrayList<>();
+
+        if (target == null) {
+            return moves;
+        }
+
+        int expectedRank =
+                color == Color.WHITE ? 5 : 2;
+
+        if (target.rank() != expectedRank) {
+            return moves;
+        }
+
+        if (!board.isEmpty(target)) {
+            return moves;
+        }
+
+        int direction = color.pawnDirection();
+
+        Position capturedSquare =
+                target.offsetOrNull(0, -direction);
+
+        if (capturedSquare == null) {
+            return moves;
+        }
+
+        Piece capturedPawn =
+                board.pieceAt(capturedSquare);
+
+        if (capturedPawn == null
+                || capturedPawn.type() != PieceType.PAWN
+                || capturedPawn.color() != color.opposite()) {
+
+            return moves;
+        }
+
+        for (int fileDelta : new int[]{-1, 1}) {
+
+            Position from = target.offsetOrNull(
+                    fileDelta, -direction);
+
+            if (from == null) {
+                continue;
+            }
+
+            Piece pawn = board.pieceAt(from);
+
+            if (pawn == null
+                    || pawn.type() != PieceType.PAWN
+                    || pawn.color() != color) {
+
+                continue;
+            }
+
+            moves.add(Move.enPassant(
+                    from,
+                    target,
+                    pawn,
+                    capturedPawn));
+        }
+
+        return moves;
+    }
 
     private static List<Move> castlingMoves(
             Board board,
